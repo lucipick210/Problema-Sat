@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ce lipsește în satul nostru?</title>
+<style>
+:root{--fond:#eaf1e6;--foaie:#fff;--text:#1d2b24;--verde:#24644a;--galben:#f2c14e;--linie:#b9cbb9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fond);color:var(--text);font:17px/1.5 system-ui,sans-serif}
+header{background:var(--verde);color:#fff;padding:32px 20px;border-bottom:8px solid var(--galben)}
+header div,form{max-width:620px;margin:auto}
+h1{margin:0 0 8px;font:700 2rem/1.2 Georgia,serif}
+form{padding:20px}
+fieldset{border:0;border-bottom:1px solid var(--linie);margin:0 0 20px;padding:0 0 20px}
+legend{font-weight:700;margin-bottom:8px;padding:0}
+label{display:flex;gap:10px;align-items:center;padding:6px 0}
+input[type=radio],input[type=checkbox]{width:20px;height:20px;accent-color:var(--verde);flex:none}
+select,textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--linie);border-radius:6px;background:var(--foaie);color:var(--text)}
+button{width:100%;padding:14px;font:700 1.05rem system-ui;background:var(--galben);color:var(--text);border:0;border-radius:6px;cursor:pointer}
+button:disabled{opacity:.6}
+:focus-visible{outline:3px solid var(--verde);outline-offset:2px}
+#mesaj{font-weight:700;text-align:center}
+#progres{position:sticky;top:0;background:var(--fond);padding:10px 20px;text-align:center;font-weight:700;z-index:2}
+progress{width:100%;max-width:580px;height:14px;accent-color:var(--verde)}
+fieldset label{border:2px solid var(--linie);border-radius:8px;padding:10px;margin-bottom:8px;background:var(--foaie);cursor:pointer;transition:transform .15s}
+label:hover{transform:translateX(4px)}
+label:has(input:checked){background:#fdf0c8;border-color:var(--verde)}
+.confeti{position:fixed;top:-40px;font-size:28px;pointer-events:none;animation:cade 2.5s ease-in forwards}
+@keyframes cade{to{transform:translateY(110vh) rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.confeti{display:none}label{transition:none}}
+</style>
+</head>
+<body>
+<header><div>
+<h1>Ce lipsește în satul nostru?</h1>
+<p>Sondaj anonim pentru elevii din clasele VII–XII, durează 2 minute. Nu scrie nume sau date personale.</p>
+</div></header>
+
+<div id="progres"><progress id="bara" max="6" value="0" aria-label="Progres"></progress><div id="numar"></div></div>
+
+<form id="sondaj">
+<fieldset><legend>În ce clasă ești?</legend>
+<select name="clasa" required>
+<option value="">Alege clasa</option>
+<option>Clasa a VII-a</option><option>Clasa a VIII-a</option><option>Clasa a IX-a</option><option>Clasa a X-a</option><option>Clasa a XI-a</option><option>Clasa a XII-a</option>
+</select></fieldset>
+
+<fieldset id="probleme"><legend>Ce probleme vezi în sat? (maximum 3)</legend>
+<label><input type="checkbox" name="probleme" value="Activități pentru copii și tineri">Nu avem activități pentru copii și tineri</label>
+<label><input type="checkbox" name="probleme" value="Magazine și produse">Lipsesc unele magazine sau produse</label>
+<label><input type="checkbox" name="probleme" value="Transport">Transportul e dificil</label>
+<label><input type="checkbox" name="probleme" value="Gunoi și curățenie">Gunoiul și curățenia</label>
+<label><input type="checkbox" name="probleme" value="Ajutor la învățătură">Lipsește ajutorul la lecții</label>
+<label><input type="checkbox" name="probleme" value="Servicii pentru bătrâni">Bătrânii au nevoie de ajutor</label>
+<label><input type="checkbox" name="probleme" value="Reparații și servicii">Greu găsești pe cineva pentru reparații</label>
+<label><input type="checkbox" name="probleme" value="Altceva">Altceva</label>
+<textarea id="altceva" rows="2" maxlength="200" placeholder="Scrie aici ce problemă vezi" aria-label="Altă problemă" hidden></textarea>
+</fieldset>
+
+<fieldset><legend>Care e cea mai mare problemă pentru tine sau familia ta? Descrie pe scurt.</legend>
+<textarea name="descriere" rows="3" maxlength="500" required></textarea></fieldset>
+
+<fieldset><legend>Cât de des te lovești de ea?</legend>
+<label><input type="radio" name="frecventa" value="Zilnic" required>Zilnic</label>
+<label><input type="radio" name="frecventa" value="Săptămânal">Săptămânal</label>
+<label><input type="radio" name="frecventa" value="Rar">Rar</label></fieldset>
+
+<fieldset><legend>Ce produs sau serviciu ai vrea să existe în sat?</legend>
+<textarea name="idee" rows="2" maxlength="500"></textarea></fieldset>
+
+<fieldset><legend>Familia ta ar plăti pentru el?</legend>
+<label><input type="radio" name="plata" value="Da" required>Da</label>
+<label><input type="radio" name="plata" value="Poate">Poate</label>
+<label><input type="radio" name="plata" value="Nu">Nu</label></fieldset>
+
+<button>Trimite răspunsul</button>
+<p id="mesaj" role="status"></p>
+</form>
+
+<script>
+// Lipește aici linkul de la Google Apps Script (se termină cu /exec)
+const URL_TABEL = "https://script.google.com/macros/s/AKfycbyTvedFqWcWLg7UEmUk_3p9HODdex1GllLQR7CpRrGRlmiXS-jUWRnqbuCTQB6xwa-8Eg/exec";
+
+const f = document.getElementById("sondaj");
+const mesaj = document.getElementById("mesaj");
+const bife = [...f.querySelectorAll('[name="probleme"]')];
+
+bife.forEach(b => b.addEventListener("change", () => {
+  const plin = bife.filter(x => x.checked).length >= 3;
+  bife.forEach(x => x.disabled = plin && !x.checked);
+}));
+
+const altceva = document.getElementById("altceva");
+const bifaAlt = bife.find(b => b.value === "Altceva");
+function arataAltceva() {
+  altceva.hidden = !bifaAlt.checked;
+  altceva.required = bifaAlt.checked;
+}
+bifaAlt.addEventListener("change", () => { arataAltceva(); if (bifaAlt.checked) altceva.focus(); });
+f.addEventListener("reset", () => setTimeout(arataAltceva));
+
+f.addEventListener("submit", async e => {
+  e.preventDefault();
+  const d = new FormData(f);
+  const raspuns = Object.fromEntries(d);
+  raspuns.probleme = d.getAll("probleme").map(v => v === "Altceva" ? "Altceva: " + altceva.value.trim() : v).join(", ");
+  if (!raspuns.probleme) { mesaj.textContent = "Bifează cel puțin o problemă."; return; }
+  if (!URL_TABEL) { mesaj.textContent = "Mod de probă: răspunsul NU a fost salvat."; return; }
+  const buton = f.querySelector("button");
+  buton.disabled = true;
+  mesaj.textContent = "Se trimite…";
+  try {
+    const r = await fetch(URL_TABEL, { method: "POST", body: JSON.stringify(raspuns) });
+    if (!(await r.json()).ok) throw new Error();
+    f.reset();
+    bife.forEach(x => x.disabled = false);
+    mesaj.textContent = "Mulțumim! Răspunsul a fost trimis.";
+    sarbatoreste();
+  } catch {
+    mesaj.textContent = "Nu s-a trimis. Verifică internetul și încearcă din nou.";
+  }
+  buton.disabled = false;
+});
+
+// Bara de progres: cele 6 întrebări
+function progres() {
+  const d = new FormData(f);
+  const n = ["clasa", "probleme", "descriere", "frecventa", "idee", "plata"]
+    .filter(k => String(d.get(k) || "").trim()).length;
+  document.getElementById("bara").value = n;
+  document.getElementById("numar").textContent = n === 6 ? "Gata, poți trimite! 🎉" : n + " din 6 întrebări";
+}
+f.addEventListener("input", progres);
+f.addEventListener("change", progres);
+f.addEventListener("reset", () => setTimeout(progres));
+progres();
+
+function sarbatoreste() {
+  for (let i = 0; i < 30; i++) {
+    const c = document.createElement("span");
+    c.className = "confeti";
+    c.textContent = ["🎉", "🌱", "⭐"][i % 3];
+    c.style.left = Math.random() * 95 + "vw";
+    c.style.animationDelay = Math.random() + "s";
+    document.body.append(c);
+    setTimeout(() => c.remove(), 4000);
+  }
+}
+</script>
+</body>
+</html>
